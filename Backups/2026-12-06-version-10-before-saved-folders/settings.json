@@ -1,0 +1,7 @@
+{
+ "model": "claude-haiku-5-5",
+ "effort": "medium",
+ "compact": {
+  "claude-sonnet-5": 200000
+ }
+}

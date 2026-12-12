@@ -1,0 +1,367 @@
+#!/usr/bin/env python3
+"""Local bridge for the HTML Lab pages in this folder.
+
+- Binds to 127.0.0.1 only.
+- Serves any .html file in this folder (default: HTML Lab Template.html), with a
+  random per-run token filled in wherever the page contains __BRIDGE_TOKEN__.
+- POST /api/ask   plain text reply (Claude Prompt page).
+- POST /api/lab   Ask Claude in the lab: one Claude conversation per lab file.
+- POST /api/session  start a new conversation, or compact it, for one lab file.
+  All run the Claude Code CLI in print mode with all tools disabled. The prompt
+  goes to the CLI on stdin, never on the command line.
+- Requests need the right Host, an allowed Origin ("null" is a lab file opened
+  from disk) and the key. The key is kept in WORKDIR/key.js, which local files
+  can load and web pages cannot.
+
+Started at login by ~/Library/LaunchAgents/com.htmllab.claude-bridge.plist.
+By hand:  python3 claude_bridge.py   then open http://127.0.0.1:8800/
+"""
+import html as htmllib
+import http.server
+import json
+import os
+import re
+import secrets
+import shutil
+import subprocess
+import sys
+import threading
+from pathlib import Path
+from urllib.parse import unquote
+
+HOST = "127.0.0.1"
+PORT = 8800
+HERE = Path(__file__).resolve().parent
+DEFAULT_PAGE = "HTML Lab Template.html"
+CLAUDE = shutil.which("claude") or os.path.expanduser("~/.local/bin/claude")
+TIMEOUT_SECONDS = 300
+MAX_PROMPT_CHARS = 20000
+MAX_CONTEXT_CHARS = 60000
+WORKDIR = os.path.expanduser("~/.claude-bridge-workdir")
+SESSIONS = Path(WORKDIR) / "sessions.json"
+TOKEN_PLACEHOLDER = "__BRIDGE_TOKEN__"
+ALLOWED_ORIGINS = {"null", f"http://127.0.0.1:{PORT}", f"http://localhost:{PORT}"}
+ALLOWED_HOSTS = {f"127.0.0.1:{PORT}", f"localhost:{PORT}"}
+LOCK = threading.Lock()
+
+LAB_SYSTEM = (
+    "You edit and create visual HTML on an HTML Lab canvas. Reply with one JSON object and nothing "
+    "else: no prose, no code fences. Choose one shape:\n"
+    '{"action":"replace","html":"..."} to change the selected target. html is the whole replacement '
+    "for the target only: one root element with the same tag. Change only what was asked. Keep every "
+    "other attribute, class, child and the element order exactly as they are. Use inline styles for "
+    "new styling; do not add class names.\n"
+    '{"action":"new","designs":[{"name":"short name","w":number,"h":number,"html":"..."}]} for new '
+    "designs (1 to 4): each a single root element with inline styles only, sized to w by h px.\n"
+    '{"action":"none","message":"..."} if you cannot do it or need to ask something.\n'
+    "A switch is a button with aria-pressed. Its on colour is its inline background while on, and "
+    "also its data-on-bg attribute: when recolouring a switch, set data-on-bg to the new on colour, "
+    "and only change the visible background if it is currently on.\n"
+    "No script tags, event-handler attributes, or external images, fonts or links. Do not invent "
+    "facts or figures. The HTML given in each request is the current state and overrides anything "
+    "earlier in the conversation."
+)
+
+
+def run_claude(prompt, system=None):
+    """Run the Claude Code CLI once with tools off. Returns (ok, text)."""
+    env = {k: v for k, v in os.environ.items() if k != "ANTHROPIC_API_KEY"}
+    args = [CLAUDE, "-p", "--no-session-persistence"]
+    if system:
+        args += ["--append-system-prompt", system]
+    args += ["--tools", ""]
+    try:
+        result = subprocess.run(args, input=prompt, capture_output=True, text=True,
+                                timeout=TIMEOUT_SECONDS, cwd=WORKDIR, env=env)
+    except subprocess.TimeoutExpired:
+        return False, f"Timed out after {TIMEOUT_SECONDS} seconds."
+    except FileNotFoundError:
+        return False, f"Claude Code CLI not found at {CLAUDE}."
+    if result.returncode != 0:
+        return False, (result.stderr or result.stdout or f"Exit code {result.returncode}").strip()
+    return True, result.stdout.strip()
+
+
+# ---------- text reply (Claude Prompt page) ----------
+
+def md_to_html(text):
+    """Escape everything first, then turn a small set of Markdown into tags."""
+    out, in_list = [], False
+    for raw in htmllib.escape(text, quote=False).split("\n"):
+        line = raw.rstrip()
+        bullet = re.match(r"^\s*[-*]\s+(.*)$", line)
+        if bullet:
+            if not in_list:
+                out.append("<ul>")
+                in_list = True
+            out.append("<li>" + inline_md(bullet.group(1)) + "</li>")
+            continue
+        if in_list:
+            out.append("</ul>")
+            in_list = False
+        out.append(inline_md(line) + "<br>" if line else "")
+    if in_list:
+        out.append("</ul>")
+    return "".join(out).replace("<br></ul>", "</ul>").rstrip("<br>")
+
+
+def inline_md(s):
+    s = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", s)
+    s = re.sub(r"`([^`]+)`", r"<code>\1</code>", s)
+    return s
+
+
+# ---------- Ask Claude in the lab ----------
+
+def build_lab_prompt(body):
+    sel = body.get("selection")
+    if sel:
+        parts = [f"Selected target: {sel['label']}.", f"Target HTML:\n{sel['html']}"]
+        if sel.get("context"):
+            parts.append(f"The design it sits inside (for reference only):\n{sel['context'][:MAX_CONTEXT_CHARS]}")
+    else:
+        parts = ["Nothing is selected, so there is no target to replace.",
+                 f"Designs on the page: {json.dumps(body.get('designs', [])[:50])}"]
+    return "\n\n".join(parts) + f"\n\nRequest: {body['prompt']}"
+
+
+def clean_html(s):
+    s = re.sub(r"<script\b.*?</script\s*>", "", s, flags=re.I | re.S)
+    s = re.sub(r"<script\b[^>]*>", "", s, flags=re.I)
+    s = re.sub(r"<(iframe|object|embed|link|meta|base|form)\b[^>]*>", "", s, flags=re.I)
+    s = re.sub(r"\son\w+\s*=\s*(\"[^\"]*\"|'[^']*'|[^\s>]+)", "", s, flags=re.I)
+    s = re.sub(r"javascript:", "", s, flags=re.I)
+    return s
+
+
+def wrap(inner, w, h):
+    return (f'<div style="position:relative;box-sizing:border-box;width:{w}px;height:{h}px;'
+            f'overflow:hidden">{inner}</div>')
+
+
+def parse_reply(text, has_target):
+    t = re.sub(r"^```(?:json)?\s*|\s*```$", "", text.strip())
+    start, end = t.find("{"), t.rfind("}")
+    if start < 0 or end < start:
+        return {"action": "none", "message": text.strip()[:600]}
+    data = json.loads(t[start:end + 1])
+    action = data.get("action")
+    if action == "none":
+        return {"action": "none", "message": str(data.get("message", ""))[:600]}
+    if action == "replace" and has_target and isinstance(data.get("html"), str):
+        return {"action": "replace", "html": clean_html(data["html"]).strip()}
+    out = []
+    for d in (data.get("designs") or [])[:4] if action == "new" else []:
+        w, h = d.get("w"), d.get("h")
+        if not (isinstance(d.get("html"), str) and isinstance(w, (int, float)) and isinstance(h, (int, float))):
+            continue
+        w, h = int(w), int(h)
+        if 40 <= w <= 1600 and 40 <= h <= 1600:
+            out.append({"name": str(d.get("name", "Design"))[:80], "w": w, "h": h,
+                        "html": wrap(clean_html(d["html"]), w, h)})
+    if not out:
+        raise ValueError("Claude's reply had nothing usable.")
+    return {"action": "new", "designs": out}
+
+
+# ---------- one conversation per lab file ----------
+
+def load_sessions():
+    try:
+        return json.loads(SESSIONS.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def save_session(key, sid):
+    data = load_sessions()
+    if sid:
+        data[key] = sid
+    else:
+        data.pop(key, None)
+    SESSIONS.write_text(json.dumps(data, indent=1))
+
+
+def claude_turn(prompt, sid):
+    """One turn, resuming sid if given. Returns (ok, text, session_id)."""
+    env = {k: v for k, v in os.environ.items() if k != "ANTHROPIC_API_KEY"}
+    args = [CLAUDE, "-p", "--output-format", "json", "--append-system-prompt", LAB_SYSTEM,
+            "--strict-mcp-config", "--tools", ""]
+    if sid:
+        args += ["--resume", sid]
+    try:
+        r = subprocess.run(args, input=prompt, capture_output=True, text=True,
+                           timeout=TIMEOUT_SECONDS, cwd=WORKDIR, env=env)
+    except subprocess.TimeoutExpired:
+        return False, f"Timed out after {TIMEOUT_SECONDS} seconds.", sid
+    except FileNotFoundError:
+        return False, f"Claude Code CLI not found at {CLAUDE}.", sid
+    try:
+        data = json.loads(r.stdout)
+        data = data[-1] if isinstance(data, list) else data
+    except ValueError:
+        return False, (r.stderr or r.stdout or f"Exit code {r.returncode}").strip()[:600], sid
+    ok = r.returncode == 0 and not data.get("is_error")
+    return ok, str(data.get("result") or ("" if ok else "Claude Code failed.")), data.get("session_id") or sid
+
+
+def lab_request(body):
+    key = str(body.get("file") or "unknown")
+    sid = load_sessions().get(key)
+    prompt = build_lab_prompt(body)
+    ok, text, new_sid = claude_turn(prompt, sid)
+    restarted = False
+    if not ok and sid and "No conversation found" in text:
+        save_session(key, None)
+        restarted = True
+        ok, text, new_sid = claude_turn(prompt, None)
+    if not ok:
+        return {"ok": False, "error": text}
+    save_session(key, new_sid)
+    try:
+        reply = parse_reply(text, bool(body.get("selection")))
+    except (ValueError, KeyError, TypeError, AttributeError) as err:
+        return {"ok": False, "error": f"Could not use the reply: {err}"}
+    return {"ok": True, "restarted": restarted, **reply}
+
+
+def session_request(body):
+    key = str(body.get("file") or "unknown")
+    if body.get("action") == "new":
+        save_session(key, None)
+        return {"ok": True, "message": "New conversation. The next request starts fresh."}
+    if body.get("action") != "compact":
+        return {"ok": False, "error": "Unknown action."}
+    sid = load_sessions().get(key)
+    if not sid:
+        return {"ok": True, "message": "No conversation to compact yet."}
+    ok, text, new_sid = claude_turn("/compact", sid)
+    if not ok:
+        return {"ok": False, "error": text}
+    save_session(key, new_sid)
+    return {"ok": True, "message": "Conversation compacted."}
+
+
+# ---------- HTTP ----------
+
+class Handler(http.server.BaseHTTPRequestHandler):
+    server_version = "ClaudeBridge"
+
+    def log_message(self, fmt, *args):
+        sys.stderr.write("%s %s\n" % (self.address_string(), fmt % args))
+
+    def _send(self, code, body, ctype):
+        data = body.encode("utf-8") if isinstance(body, str) else body
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
+        if self.headers.get("Origin") == "null":
+            self.send_header("Access-Control-Allow-Origin", "null")
+        self.end_headers()
+        self.wfile.write(data)
+
+    def _json(self, code, obj):
+        self._send(code, json.dumps(obj), "application/json; charset=utf-8")
+
+    def _page_file(self):
+        path = unquote(self.path.split("?", 1)[0])
+        rel = DEFAULT_PAGE if path in ("", "/") else path.lstrip("/")
+        target = (HERE / rel).resolve()
+        if HERE not in target.parents or target.suffix.lower() != ".html" or not target.is_file():
+            return None
+        return target
+
+    def do_OPTIONS(self):
+        if self.headers.get("Host") not in ALLOWED_HOSTS or self.headers.get("Origin") not in ALLOWED_ORIGINS:
+            return self._send(403, "Not allowed", "text/plain; charset=utf-8")
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", self.headers.get("Origin"))
+        self.send_header("Access-Control-Allow-Methods", "POST")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Bridge-Token")
+        self.send_header("Access-Control-Allow-Private-Network", "true")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    def do_GET(self):
+        if self.headers.get("Host") not in ALLOWED_HOSTS:
+            return self._send(403, "Host not allowed", "text/plain; charset=utf-8")
+        target = self._page_file()
+        if target is None:
+            return self._send(404, "Not found", "text/plain; charset=utf-8")
+        text = target.read_text(encoding="utf-8").replace(TOKEN_PLACEHOLDER, TOKEN)
+        self._send(200, text, "text/html; charset=utf-8")
+
+    def do_POST(self):
+        if self.headers.get("Host") not in ALLOWED_HOSTS:
+            return self._json(403, {"ok": False, "error": "Host not allowed."})
+        if self.path not in ("/api/ask", "/api/lab", "/api/session"):
+            return self._json(404, {"ok": False, "error": "Not found."})
+        if self.headers.get("Origin") not in ALLOWED_ORIGINS:
+            return self._json(403, {"ok": False, "error": "Origin not allowed."})
+        if self.headers.get("X-Bridge-Token") != TOKEN:
+            return self._json(403, {"ok": False, "error": "Bad token. Reload the page."})
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            length = -1
+        if length < 0 or length > (MAX_PROMPT_CHARS + MAX_CONTEXT_CHARS) * 4:
+            return self._json(413, {"ok": False, "error": "Request too large."})
+        try:
+            body = json.loads(self.rfile.read(length) or b"{}")
+        except ValueError:
+            return self._json(400, {"ok": False, "error": "Body must be JSON."})
+        if not isinstance(body, dict):
+            return self._json(400, {"ok": False, "error": "Body must be a JSON object."})
+        prompt = body.get("prompt")
+        if self.path != "/api/session" and (not isinstance(prompt, str) or not prompt.strip()):
+            return self._json(400, {"ok": False, "error": "Prompt is empty."})
+        if isinstance(prompt, str) and len(prompt) > MAX_PROMPT_CHARS:
+            return self._json(413, {"ok": False, "error": "Prompt too large."})
+        if not LOCK.acquire(blocking=False):
+            return self._json(429, {"ok": False, "error": "Claude is still answering the previous prompt."})
+        try:
+            if self.path == "/api/ask":
+                ok, text = run_claude(prompt)
+                reply = ({"ok": True, "text": text, "html": md_to_html(text)} if ok
+                         else {"ok": False, "error": text})
+            elif self.path == "/api/session":
+                reply = session_request(body)
+            else:
+                sel = body.get("selection")
+                if sel and not (isinstance(sel, dict) and isinstance(sel.get("html"), str)
+                                and len(sel["html"]) <= MAX_CONTEXT_CHARS):
+                    reply = {"ok": False, "error": "That selection is too big to edit. Select a smaller part."}
+                else:
+                    reply = lab_request(body)
+        finally:
+            LOCK.release()
+        self._json(200, reply)
+
+
+def load_key():
+    os.makedirs(WORKDIR, mode=0o700, exist_ok=True)
+    path = Path(WORKDIR) / "key.js"
+    found = re.search(r'"([\w-]{20,})"', path.read_text()) if path.exists() else None
+    key = found.group(1) if found else secrets.token_urlsafe(24)
+    if not found:
+        path.write_text(f'window.HL_BRIDGE_KEY="{key}";\n')
+        path.chmod(0o600)
+    return key
+
+
+def main():
+    global TOKEN
+    TOKEN = load_key()
+    if not (HERE / DEFAULT_PAGE).exists():
+        sys.exit(f"Missing page: {HERE / DEFAULT_PAGE}")
+    server = http.server.ThreadingHTTPServer((HOST, PORT), Handler)
+    print(f"Claude bridge on http://127.0.0.1:{PORT}/  (Ctrl-C to stop)", flush=True)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+
+
+if __name__ == "__main__":
+    main()

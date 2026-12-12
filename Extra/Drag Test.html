@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Drag Test</title>
+</head>
+<body style="margin:0;background:#fff">
+<div style="box-sizing:border-box;width:880px;margin:0 auto;padding:32px;display:flex;flex-direction:column;gap:28px;background:#fff;color:#18181b;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:13px"><div style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;align-items:baseline;gap:10px"><h2 style="margin:0;font-size:14px;font-weight:600">1. Same size</h2><span style="color:#71717a">Basic reordering: when do two neighbours swap?</span></div><div data-box="panel" style="display:flex;flex-direction:column;gap:10px;min-height:66px;box-sizing:border-box;padding:14px;border:1px solid #e4e4e7;border-radius:14px;background:#fafafa"><div data-box="row" style="display:flex;align-items:center;gap:8px;"><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;background:#fde2e2;border-color:transparent;width:64px">1</div><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;background:#fde9c8;border-color:transparent;width:64px">2</div><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;background:#fdf6b8;border-color:transparent;width:64px">3</div><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;background:#d9f2d0;border-color:transparent;width:64px">4</div><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;background:#cfeef3;border-color:transparent;width:64px">5</div><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;background:#dbe4fd;border-color:transparent;width:64px">6</div><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;background:#eadcfb;border-color:transparent;width:64px">7</div><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;background:#fbdcec;border-color:transparent;width:64px">8</div></div></div></div>
+<div style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;align-items:baseline;gap:10px"><h2 style="margin:0;font-size:14px;font-weight:600">2. Very different widths</h2><span style="color:#71717a">Moving a small item past a wide one, and the reverse</span></div><div data-box="panel" style="display:flex;flex-direction:column;gap:10px;min-height:66px;box-sizing:border-box;padding:14px;border:1px solid #e4e4e7;border-radius:14px;background:#fafafa"><div data-box="row" style="display:flex;align-items:center;gap:8px;"><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;width:36px;padding:0;font-size:17px">＋</div><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;">Short</div><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;">A considerably longer button label</div><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;width:36px;padding:0;font-size:17px">×</div><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;">Medium label</div><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;">OK</div></div></div></div>
+<div style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;align-items:baseline;gap:10px"><h2 style="margin:0;font-size:14px;font-weight:600">3. Different heights</h2><span style="color:#71717a">Items should stay centred after a move</span></div><div data-box="panel" style="display:flex;flex-direction:column;gap:10px;min-height:66px;box-sizing:border-box;padding:14px;border:1px solid #e4e4e7;border-radius:14px;background:#fafafa"><div data-box="row" style="display:flex;align-items:center;gap:8px;"><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;background:#fde2e2;border-color:transparent;height:24px">24</div><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;background:#fde9c8;border-color:transparent;">36</div><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;background:#d9f2d0;border-color:transparent;height:64px;width:90px">64</div><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;background:#cfeef3;border-color:transparent;height:48px">48</div><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;background:#eadcfb;border-color:transparent;height:54px;line-height:1.3">Two lines<br>of text</div><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;background:#fbdcec;border-color:transparent;height:28px">28</div></div></div></div>
+<div style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;align-items:baseline;gap:10px"><h2 style="margin:0;font-size:14px;font-weight:600">4. Left and right groups</h2><span style="color:#71717a">An item should be able to cross the gap and join either side</span></div><div data-box="panel" style="display:flex;flex-direction:column;gap:10px;min-height:66px;box-sizing:border-box;padding:14px;border:1px solid #e4e4e7;border-radius:14px;background:#fafafa"><div data-box="groups" style="display:flex;align-items:center;gap:8px;"><div data-box="row" style="display:flex;align-items:center;gap:8px;"><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;width:36px;padding:0;font-size:17px">←</div><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;width:36px;padding:0;font-size:17px">→</div><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;">File</div><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;">Edit</div></div><div data-box="row" style="display:flex;align-items:center;gap:8px;margin-left:auto"><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;">Share</div><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;">Export</div><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;width:36px;padding:0;font-size:17px">⋯</div></div></div></div></div>
+<div style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;align-items:baseline;gap:10px"><h2 style="margin:0;font-size:14px;font-weight:600">5. Items inside pills</h2><span style="color:#71717a">Reorder within a pill, or move the whole pill. Dividers should stay between items</span></div><div data-box="panel" style="display:flex;flex-direction:column;gap:10px;min-height:66px;box-sizing:border-box;padding:14px;border:1px solid #e4e4e7;border-radius:14px;background:#fafafa"><div data-box="row" style="display:flex;align-items:center;gap:8px;"><div data-box="pill" style="display:flex;align-items:center;gap:10px;height:36px;padding:0 12px;border:1px solid #d4d4d8;border-radius:18px;background:#fff;white-space:nowrap;flex:none"><span style="color:#71717a">No selection</span><div data-div style="width:1px;height:18px;background:#d4d4d8;flex:none"></div><span style="color:#15803d">+10</span><span style="color:#b91c1c">−10</span></div><div data-box="pill" style="display:flex;align-items:center;gap:10px;height:36px;padding:0 12px;border:1px solid #d4d4d8;border-radius:18px;background:#fff;white-space:nowrap;flex:none"><span style="color:#18181b">↑ 4,208</span><div data-div style="width:1px;height:18px;background:#d4d4d8;flex:none"></div><span style="color:#18181b">↓ 1,321</span><div data-div style="width:1px;height:18px;background:#d4d4d8;flex:none"></div><span style="color:#71717a">250,000</span></div><div data-box="pill" style="display:flex;align-items:center;gap:10px;height:36px;padding:0 12px;border:1px solid #d4d4d8;border-radius:18px;background:#fff;white-space:nowrap;flex:none"><span style="color:#18181b">◀</span><span style="color:#18181b">3 of 3</span><span style="color:#18181b">▶</span></div></div></div></div>
+<div style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;align-items:baseline;gap:10px"><h2 style="margin:0;font-size:14px;font-weight:600">6. One stretching item</h2><span style="color:#71717a">The search field fills whatever space is left, wherever it goes</span></div><div data-box="panel" style="display:flex;flex-direction:column;gap:10px;min-height:66px;box-sizing:border-box;padding:14px;border:1px solid #e4e4e7;border-radius:14px;background:#fafafa"><div data-box="row" style="display:flex;align-items:center;gap:8px;"><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;">Back</div><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;flex:1 1 0;min-width:120px;justify-content:flex-start;color:#71717a">Search…</div><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;">Filter</div><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;">Sort</div></div></div></div>
+<div style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;align-items:baseline;gap:10px"><h2 style="margin:0;font-size:14px;font-weight:600">7. Wrapping row</h2><span style="color:#71717a">Moving between lines, with items flowing onto the next one</span></div><div data-box="panel" style="display:flex;flex-direction:column;gap:10px;min-height:66px;box-sizing:border-box;padding:14px;border:1px solid #e4e4e7;border-radius:14px;background:#fafafa"><div data-box="row" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;">Monday</div><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;">Tuesday</div><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;">Wednesday</div><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;">Thursday</div><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;">Friday</div><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;">Saturday</div><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;">Sunday</div><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;">January</div><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;">February</div><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;">March</div><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;">April</div><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;">May</div><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;">June</div><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;">July</div><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;">August</div><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;">September</div><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;">October</div></div></div></div>
+<div style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;align-items:baseline;gap:10px"><h2 style="margin:0;font-size:14px;font-weight:600">8. A composer, like your recording</h2><span style="color:#71717a">Several rows around a text box: same row, new row, or inside the box?</span></div><div data-box="panel" style="display:flex;flex-direction:column;gap:10px;min-height:66px;box-sizing:border-box;padding:14px;border:1px solid #e4e4e7;border-radius:14px;background:#fafafa"><div data-box="row" style="display:flex;align-items:center;gap:8px;"><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;width:36px;padding:0;font-size:17px">＋</div><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;width:36px;padding:0;font-size:17px">◷</div><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;">3 of 3</div><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;width:36px;padding:0;font-size:17px">×</div></div><div data-box="col" style="box-sizing:border-box;min-height:92px;padding:12px;border:1px solid #d4d4d8;border-radius:10px;background:#fff;color:#71717a;display:flex;flex-direction:column;gap:8px">Ask Claude to change something…</div><div data-box="groups" style="display:flex;align-items:center;gap:8px;"><div data-box="row" style="display:flex;align-items:center;gap:8px;"><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;">Haiku ▾</div><div data-box="pill" style="display:flex;align-items:center;gap:10px;height:36px;padding:0 12px;border:1px solid #d4d4d8;border-radius:18px;background:#fff;white-space:nowrap;flex:none"><span style="color:#18181b">↑ 2,140</span><div data-div style="width:1px;height:18px;background:#d4d4d8;flex:none"></div><span style="color:#18181b">↓ 880</span></div></div><div data-box="row" style="display:flex;align-items:center;gap:8px;margin-left:auto"><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;width:36px;padding:0;font-size:17px">↑</div></div></div></div></div>
+<div style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;align-items:baseline;gap:10px"><h2 style="margin:0;font-size:14px;font-weight:600">9. Columns</h2><span style="color:#71717a">Up and down within a list, or across into another</span></div><div style="display:flex;align-items:flex-start;gap:12px"><div data-box="col" style="flex:1 1 0;display:flex;flex-direction:column;gap:8px;padding:14px;border:1px solid #e4e4e7;border-radius:14px;background:#fafafa"><div data-fixed style="font-weight:600">To do</div><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;background:#dbe4fd;border-color:transparent;justify-content:flex-start">Sketch layout</div><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;background:#dbe4fd;border-color:transparent;justify-content:flex-start">Pick colours</div><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;background:#dbe4fd;border-color:transparent;justify-content:flex-start">Write copy</div><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;background:#dbe4fd;border-color:transparent;justify-content:flex-start">Test on phone</div></div><div data-box="col" style="flex:1 1 0;display:flex;flex-direction:column;gap:8px;padding:14px;border:1px solid #e4e4e7;border-radius:14px;background:#fafafa"><div data-fixed style="font-weight:600">Doing</div><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;background:#fdf6b8;border-color:transparent;justify-content:flex-start">Drag preview</div><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;background:#fdf6b8;border-color:transparent;justify-content:flex-start">Drop animation</div></div><div data-box="col" style="flex:1 1 0;display:flex;flex-direction:column;gap:8px;padding:14px;border:1px solid #e4e4e7;border-radius:14px;background:#fafafa"><div data-fixed style="font-weight:600">Done</div><div style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid #d4d4d8;border-radius:9px;background:#fff;white-space:nowrap;flex:none;background:#d9f2d0;border-color:transparent;justify-content:flex-start">Blank file</div></div></div></div>
+<div style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;align-items:baseline;gap:10px"><h2 style="margin:0;font-size:14px;font-weight:600">10. Empty space</h2><span style="color:#71717a">Drop here to test an empty container</span></div><div data-box="row" data-keep style="box-sizing:border-box;display:flex;align-items:center;gap:8px;min-height:70px;padding:14px;border:1px solid #e4e4e7;border-radius:14px;background:#fafafa"></div></div></div>
+<script>
+(function () {
+  'use strict';
+  // Goes 1-4: drag to rearrange within rows, pills, groups and columns, and onto new rows.
+  var KEY = 'drag-test-v2', START = 4, GLIDE = 120, EDGE = 7, BLUE = '#3b82f6';
+  var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var ms = function () { return still ? 0 : GLIDE; };
+  var root = document.body.firstElementChild;
+
+  function kids(el) { return [].slice.call(el.children); }
+  function kind(el) { return el.getAttribute('data-box'); }
+  function isDiv(el) { return el.hasAttribute('data-div'); }
+  // what can be dragged: the parts of a pill, and anything sitting in a row or column
+  function isPart(el) { return !!el.parentElement && kind(el.parentElement) === 'pill' && !isDiv(el); }
+  function isItem(el) {
+    var p = el.parentElement, k = p && kind(p);
+    if (!k || el.hasAttribute('data-fixed') || el.hasAttribute('data-spacer') || isDiv(el)) return false;
+    if (k === 'pill') return true;
+    var own = kind(el);
+    if (own && own !== 'pill') return false;
+    return k === 'row' || k === 'col' || k === 'panel';
+  }
+  function itemsIn(el) { return kids(el).filter(isItem); }
+  // where something sits in the layout, ignoring any glide still in progress
+  function box(el) {
+    // add up every step: something mid-glide becomes the reference point for whatever is inside it
+    var x = el.offsetLeft, y = el.offsetTop;
+    for (var p = el.offsetParent; p && p !== document.body; p = p.offsetParent) { x += p.offsetLeft + p.clientLeft; y += p.offsetTop + p.clientTop; }
+    return { x: x, y: y, w: el.offsetWidth, h: el.offsetHeight };
+  }
+  function within(b, x, y, grow) { grow = grow || 0; return x >= b.x - grow && x <= b.x + b.w + grow && y >= b.y - grow && y <= b.y + b.h + grow; }
+
+  // ---------- starting details ----------
+  var next = 0;
+  [].forEach.call(root.querySelectorAll('*'), function (el) {
+    el.setAttribute('data-i', next++);
+  });
+  [].forEach.call(root.querySelectorAll('[data-box=panel] *, [data-box=row] > *, [data-box=col] > *'), function (el) {
+    if (isItem(el)) el.setAttribute('data-flex', el.style.flex);
+  });
+  // remember where each pill had its dividers
+  [].forEach.call(root.querySelectorAll('[data-box=pill]'), function (pill) {
+    var count = 0, at = [], bar = null;
+    kids(pill).forEach(function (c) { if (isDiv(c)) { at.push(count - 1); bar = c; } else count++; });
+    if (!bar) return;
+    pill.setAttribute('data-seps', count > 1 && at.length === count - 1 ? 'all' : at.join(','));
+    pill.setAttribute('data-bar', bar.getAttribute('style'));
+  });
+
+  var css = document.createElement('style');
+  css.textContent =
+    '[data-box]{user-select:none;-webkit-user-select:none}' +
+    '[data-box=pill]>:not([data-div]),[data-box=row]>:not([data-box]),[data-box=row]>[data-box=pill],' +
+    '[data-box=col]>:not([data-fixed]),[data-box=panel]>:not([data-box]),[data-box=panel]>[data-box=pill]{cursor:grab;touch-action:none}' +
+    '.d-dragging,.d-dragging *{cursor:grabbing!important}' +
+    '.d-selected{outline:1.5px solid ' + BLUE + ';outline-offset:1px}' +
+    '.d-mark{position:absolute;box-sizing:border-box;pointer-events:none;z-index:5}' +
+    '.d-cell{border:1px solid rgba(59,130,246,.65)}' +
+    '.d-slot{border:1px dashed ' + BLUE + ';background:rgba(59,130,246,.09)}' +
+    '.d-line{background:' + BLUE + ';border-radius:2px}' +
+    '.d-handle{position:absolute;box-sizing:border-box;width:9px;height:9px;margin:-4.5px;background:#fff;border:1.5px solid ' + BLUE + ';border-radius:2px;z-index:6;touch-action:none}' +
+    '.d-size{position:absolute;transform:translateX(-50%);font:11px -apple-system,sans-serif;color:#fff;background:' + BLUE + ';padding:2px 6px;border-radius:4px;z-index:7;pointer-events:none;white-space:nowrap}' +
+    '.d-float{position:fixed!important;margin:0!important;pointer-events:none;z-index:10;outline:1.5px solid ' + BLUE + '}' +
+    '.d-reset{position:fixed;top:12px;right:12px;font:13px -apple-system,sans-serif;padding:7px 14px;border:1px solid #d4d4d8;border-radius:8px;background:#fff;cursor:pointer}';
+  document.head.appendChild(css);
+
+  // ---------- keeping the layout right ----------
+  function el(i) { return root.querySelector('[data-i="' + i + '"]'); }
+  // an item alone on a line stretches to fill it; back in a row it gets its old sizing
+  function fit(item) {
+    if (!item.hasAttribute('data-flex')) return;
+    var k = kind(item.parentElement);
+    item.style.flex = (k === 'col' || k === 'panel') ? 'none' : item.getAttribute('data-flex');
+  }
+  function dividers(pill) {
+    var rule = pill.getAttribute('data-seps');
+    if (rule === null) return;
+    kids(pill).filter(isDiv).forEach(function (b) { b.remove(); });
+    var parts = kids(pill), wanted = rule === 'all' ? null : rule.split(',').map(Number);
+    parts.forEach(function (p, n) {
+      if (n === parts.length - 1 || (wanted && wanted.indexOf(n) < 0)) return;
+      var bar = document.createElement('div');
+      bar.setAttribute('data-div', '');
+      bar.setAttribute('style', pill.getAttribute('data-bar'));
+      pill.insertBefore(bar, p.nextSibling);
+    });
+  }
+  function allDividers() { [].forEach.call(root.querySelectorAll('[data-box=pill]'), dividers); }
+  // once dropped: no empty pills or rows, and no leftover one-item rows that we made
+  function tidy() {
+    [].forEach.call(root.querySelectorAll('[data-box=row]:not([data-keep]),[data-box=col]'), function (r) { if (!r.children.length) r.remove(); });
+    [].forEach.call(root.querySelectorAll('[data-spacer]'), function (e) { e.remove(); });
+    [].forEach.call(root.querySelectorAll('[data-box=pill]'), function (p) { if (!itemsIn(p).length) p.remove(); });
+    [].forEach.call(root.querySelectorAll('[data-box=panel]>[data-box]'), function (r) {
+      var k = kind(r);
+      if (k === 'row') {
+        if (!r.children.length) r.remove();
+        else if (r.hasAttribute('data-made') && r.children.length === 1) {
+          var only = r.firstElementChild; r.parentElement.replaceChild(only, r); fit(only);
+        }
+      } else if (k === 'groups' && !r.querySelector('[data-flex],[data-box=pill]')) r.remove();
+    });
+    [].forEach.call(root.querySelectorAll('[style]'), function (e) { if (e.hasAttribute('data-held-height')) { e.style.minHeight = ''; e.removeAttribute('data-held-height'); } });
+  }
+
+  // ---------- gliding ----------
+  function glide(change, skip) {
+    var was = {};
+    [].forEach.call(root.querySelectorAll('[data-i]'), function (e) { was[e.getAttribute('data-i')] = e.getBoundingClientRect(); });
+    change();
+    var moved = {};
+    [].forEach.call(root.querySelectorAll('[data-i]'), function (e) {
+      e.getAnimations().forEach(function (a) { a.cancel(); });
+      var i = e.getAttribute('data-i'), o = was[i];
+      if (!o || e === skip || !ms()) return;
+      var n = e.getBoundingClientRect(), dx = o.left - n.left, dy = o.top - n.top;
+      // children ride along with a parent that is already gliding
+      var up = e.parentElement && e.parentElement.getAttribute('data-i'), from = moved[up] || { x: 0, y: 0 };
+      moved[i] = { x: dx, y: dy };
+      dx -= from.x; dy -= from.y;
+      if (skip && skip.contains(e)) return;
+      if (Math.abs(dx) > .5 || Math.abs(dy) > .5) e.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }], { duration: ms(), easing: 'ease-out' });
+    });
+  }
+
+  // ---------- saving and undo ----------
+  function snapshot() {
+    var c = root.cloneNode(true);
+    [].forEach.call(c.querySelectorAll('.d-selected'), function (e) { e.classList.remove('d-selected'); });
+    [].forEach.call(c.querySelectorAll('[class=""]'), function (e) { e.removeAttribute('class'); });
+    [].forEach.call(c.querySelectorAll('[style]'), function (e) { e.style.visibility = ''; });
+    return c.innerHTML;
+  }
+  var original = snapshot(), undo = [], redo = [];
+  function restore(html) { select(null); glide(function () { root.innerHTML = html; }); }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify({ base: original, now: snapshot() })); } catch (e) {} }
+  function commit(before) {
+    if (before === snapshot()) return;
+    undo.push(before); if (undo.length > 80) undo.shift(); redo = []; save();
+  }
+  function travel(from, to) { if (!from.length) return; to.push(snapshot()); restore(from.pop()); save(); }
+  try {
+    var saved = JSON.parse(localStorage.getItem(KEY));
+    if (saved && saved.base === original) root.innerHTML = saved.now;
+  } catch (e) {}
+
+  // ---------- the preview ----------
+  var marks = [];
+  function mark(cls, x, y, w, h, radius) {
+    var m = document.createElement('div');
+    m.className = 'd-mark ' + cls;
+    m.style.cssText = 'left:' + x + 'px;top:' + y + 'px;width:' + w + 'px;height:' + h + 'px;' + (radius ? 'border-radius:' + radius : '');
+    document.body.appendChild(m); marks.push(m);
+  }
+  function clearMarks() { marks.forEach(function (m) { m.remove(); }); marks = []; }
+  function preview() {
+    clearMarks();
+    var held = d.el, p = held.parentElement, k = kind(p), s = box(held), pb = box(p);
+    var gap = parseFloat(getComputedStyle(p).columnGap) || 0;
+    if (k === 'pill') {
+      // thin bars between the parts of a pill
+      var parts = itemsIn(p);
+      parts.forEach(function (c, n) {
+        var b = box(c);
+        if (!n) mark('d-line', b.x - 4, pb.y + 7, 1.5, pb.h - 14);
+        mark('d-line', b.x + b.w + 3, pb.y + 7, 1.5, pb.h - 14);
+      });
+    } else if (k === 'row') {
+      var wraps = getComputedStyle(p).flexWrap === 'wrap';
+      itemsIn(p).forEach(function (c) {
+        if (c === held) return;
+        var b = box(c), line = wraps || !pb.h ? b : pb;
+        mark('d-cell', b.x - gap / 2, line.y - 5, b.w + gap, line.h + 10);
+      });
+    } else if (k === 'col') {
+      itemsIn(p).forEach(function (c) { if (c !== held) { var b = box(c); mark('d-cell', b.x - 4, b.y - 4, b.w + 8, b.h + 8); } });
+    } else if (k === 'panel') {
+      // a line of its own: full-width lines above and below the new row
+      mark('d-line', pb.x + 6, s.y - 6, pb.w - 12, 2);
+      mark('d-line', pb.x + 6, s.y + s.h + 4, pb.w - 12, 2);
+    }
+    mark('d-slot', s.x, s.y, s.w, s.h, getComputedStyle(held).borderRadius);
+  }
+
+  // ---------- where it would go ----------
+  // the place in a row (including one that wraps) for a pointer at x,y
+  function inRow(row, x, y) {
+    var list = itemsIn(row).filter(function (c) { return c !== d.el; });
+    if (!list.length) return { into: row, before: null };
+    var lines = [];
+    itemsIn(row).forEach(function (c) {
+      var b = box(c), mid = b.y + b.h / 2, line = lines.filter(function (l) { return mid > l.top && mid < l.bottom; })[0];
+      if (!line) lines.push(line = { top: b.y, bottom: b.y + b.h, els: [] });
+      line.top = Math.min(line.top, b.y); line.bottom = Math.max(line.bottom, b.y + b.h); line.els.push(c);
+    });
+    function far(l) { return y < l.top ? l.top - y : y > l.bottom ? y - l.bottom : 0; }
+    var line = lines.slice().sort(function (a, b) { return far(a) - far(b); })[0];
+    var others = line.els.filter(function (c) { return c !== d.el; });
+    for (var i = 0; i < others.length; i++) {
+      var b = box(others[i]);
+      if (x < b.x + b.w / 2) return { into: row, before: others[i] };
+    }
+    if (!others.length) return null;
+    return { into: row, before: others[others.length - 1].nextElementSibling };
+  }
+  function inColumn(col, y) {
+    var list = itemsIn(col).filter(function (c) { return c !== d.el; });
+    for (var i = 0; i < list.length; i++) { var b = box(list[i]); if (y < b.y + b.h / 2) return { into: col, before: list[i] }; }
+    return { into: col, before: null };
+  }
+  function nearestGroup(groups, x) {
+    function far(g) { var b = box(g); return x < b.x ? b.x - x : x > b.x + b.w ? x - b.x - b.w : 0; }
+    return kids(groups).slice().sort(function (a, b) { return far(a) - far(b); })[0];
+  }
+  // a part of a pill can only go into a pill
+  function pillTarget(x, y) {
+    var pill = [].filter.call(root.querySelectorAll('[data-box=pill]'), function (p) { return within(box(p), x, y, 8); })[0];
+    if (!pill) return null;
+    var list = itemsIn(pill).filter(function (c) { return c !== d.el; });
+    for (var i = 0; i < list.length; i++) { var b = box(list[i]); if (x < b.x + b.w / 2) return { into: pill, before: list[i] }; }
+    return { into: pill, before: null };
+  }
+  function itemTarget(x, y) {
+    var area = [].filter.call(root.querySelectorAll('[data-box=panel],[data-box=col],[data-box=row][data-keep]'), function (a) { return within(box(a), x, y); });
+    // the innermost one wins: the text box sits inside a panel
+    area = area[area.length - 1];
+    if (!area) return null;
+    if (kind(area) === 'row') return inRow(area, x, y);
+    if (kind(area) === 'col') {
+      // the very edge of the text box still means "a new row beside it"
+      var inPanel = kind(area.parentElement) === 'panel', b = box(area);
+      if (!inPanel || (y > b.y + EDGE && y < b.y + b.h - EDGE)) return inColumn(area, y);
+      area = area.parentElement;
+    }
+    var blocks = kids(area).filter(function (c) { return c !== d.el && box(c).h > 0; });
+    for (var i = 0; i < blocks.length; i++) {
+      var c = blocks[i], r = box(c), edge = Math.min(EDGE, r.h / 4);
+      if (y < r.y + edge) return { into: area, before: c };
+      if (y > r.y + r.h - edge) continue;
+      if (c.hasAttribute('data-spacer')) return { into: area, before: c };
+      var k = kind(c);
+      if (k === 'row') return inRow(c, x, y);
+      if (k === 'groups') return inRow(nearestGroup(c, x), x, y);
+      if (k === 'col') return inColumn(c, y);
+      // joining something that has a line to itself
+      return { join: c, left: x < r.x + r.w / 2 };
+    }
+    return { into: area, before: null };
+  }
+  function same(t) {
+    if (t.join) return false;
+    if (t.into !== d.el.parentElement) return false;
+    var after = d.el.nextElementSibling;
+    while (after && isDiv(after)) after = after.nextElementSibling;
+    var want = t.before;
+    while (want && isDiv(want)) want = want.nextElementSibling;
+    return want === d.el || want === after;
+  }
+  function move(t) {
+    var from = d.el.parentElement;
+    // a row being emptied keeps its height until the drop, so nothing jumps under the pointer
+    if (kind(from) === 'row' && from.children.length === 1 && t.into !== from && !from.style.minHeight) {
+      from.style.minHeight = from.offsetHeight + 'px'; from.setAttribute('data-held-height', '');
+    }
+    // leaving the line it had to itself: hold that space until the drop too
+    var gap = null;
+    if (!d.gone && kind(from) === 'panel' && !d.part) {
+      gap = document.createElement('div');
+      gap.setAttribute('data-spacer', '');
+      gap.setAttribute('style', 'flex:none;height:' + d.el.offsetHeight + 'px');
+    }
+    d.gone = true;
+    glide(function () {
+      if (gap) from.insertBefore(gap, d.el);
+      if (t.join) {
+        var row = document.createElement('div');
+        row.setAttribute('data-box', 'row'); row.setAttribute('data-made', '');
+        row.setAttribute('data-i', next++);
+        row.setAttribute('style', 'display:flex;align-items:center;gap:8px');
+        t.join.parentElement.insertBefore(row, t.join);
+        row.appendChild(t.join); row.insertBefore(d.el, t.left ? t.join : null);
+        fit(t.join);
+      } else t.into.insertBefore(d.el, t.before);
+      fit(d.el);
+      // a made row left with one item goes back to being that item on its own line
+      if (from !== d.el.parentElement && from.hasAttribute('data-made') && from.children.length === 1) {
+        var only = from.firstElementChild; from.parentElement.replaceChild(only, from); fit(only);
+      } else if (from !== d.el.parentElement && from.hasAttribute('data-made') && !from.children.length) from.remove();
+      allDividers();
+    }, d.el);
+    preview();
+  }
+  function place(x, y) {
+    // while the pointer is over the slot, leave it alone, or the layout would chase itself
+    var k = kind(d.el.parentElement), b = box(d.el);
+    if (k === 'panel' && within(b, x, y, 4)) return;
+    var t = d.part ? pillTarget(x, y) : itemTarget(x, y);
+    if (!t || t.join === d.el || (t.into && (t.into === d.el || d.el.contains(t.into))) || (!t.join && same(t))) return;
+    move(t);
+  }
+
+  // ---------- selection: a level at a time ----------
+  var selected = null, handles = [];
+  function drawHandles() {
+    handles.forEach(function (h) { h.remove(); }); handles = [];
+    if (!selected) return;
+    var b = selected.getBoundingClientRect(), x = b.left + window.scrollX, y = b.top + window.scrollY;
+    [['e', x + b.width, y + b.height / 2, 'ew-resize'], ['s', x + b.width / 2, y + b.height, 'ns-resize'], ['se', x + b.width, y + b.height, 'nwse-resize']].forEach(function (h) {
+      var m = document.createElement('div');
+      m.className = 'd-handle'; m.setAttribute('data-edge', h[0]);
+      m.style.cssText = 'left:' + h[1] + 'px;top:' + h[2] + 'px;cursor:' + h[3];
+      document.body.appendChild(m); handles.push(m);
+    });
+  }
+  function select(e) {
+    if (selected) selected.classList.remove('d-selected');
+    selected = e; if (e) e.classList.add('d-selected');
+    drawHandles();
+  }
+  // everything under the pointer that can be picked, outermost first, starting at the section's panel
+  function chain(t) {
+    var list = [];
+    for (; t && t !== root && root.contains(t); t = t.parentElement) if (t instanceof HTMLElement && !isDiv(t) && !t.hasAttribute('data-spacer')) list.unshift(t);
+    while (list.length && !list[0].hasAttribute('data-box')) list.shift();
+    // a wrapper exactly the size of what is inside it is not a level of its own
+    return list.filter(function (c, n) {
+      var inner = list[n + 1];
+      return !inner || Math.abs(c.offsetWidth - inner.offsetWidth) > 1 || Math.abs(c.offsetHeight - inner.offsetHeight) > 1;
+    });
+  }
+  // first click takes the outer box, each further click goes one inside; a neighbour is picked at the same depth
+  function pick(target) {
+    var list = chain(target);
+    if (!list.length) return select(null);
+    for (var s = selected; s && s !== root; s = s.parentElement) {
+      var n = list.indexOf(s);
+      if (n >= 0) return select(s === selected ? list[n + 1] || s : list[n + 1] || s);
+      var level = list.filter(function (c) { return s && c.parentElement === s.parentElement; })[0];
+      if (level) return select(level);
+    }
+    select(list[0]);
+  }
+  function up() {
+    if (!selected) return;
+    var list = chain(selected);
+    select(list[list.indexOf(selected) - 1] || null);
+  }
+
+  // ---------- delete ----------
+  function remove() {
+    if (!selected) return;
+    var gone = selected, before = snapshot();
+    select(null);
+    // what is left shares out the space, or closes up, and glides there
+    glide(function () { gone.remove(); tidy(); [].forEach.call(root.querySelectorAll('[data-made]'), function (r) { if (r.children.length === 1) { var only = r.firstElementChild; r.parentElement.replaceChild(only, r); fit(only); } }); allDividers(); });
+    commit(before);
+  }
+
+  // ---------- resize ----------
+  var z = null;
+  function startResize(e) {
+    var t = selected, b = t.getBoundingClientRect();
+    z = { el: t, edge: e.target.getAttribute('data-edge'), id: e.pointerId, sx: e.clientX, sy: e.clientY, w: b.width, h: b.height, before: snapshot(), moved: false };
+    z.label = document.createElement('div'); z.label.className = 'd-size';
+    e.preventDefault();
+  }
+  function over(p) { return p.scrollWidth - p.clientWidth; }
+  function resize(e) {
+    var t = z.el, p = t.parentElement, dx = e.clientX - z.sx, dy = e.clientY - z.sy;
+    if (!z.moved) {
+      if (Math.hypot(dx, dy) < 2) return;
+      z.moved = true; z.over = over(p); document.body.appendChild(z.label);
+    }
+    t.style.boxSizing = 'border-box';
+    // from now on it keeps the size you gave it
+    if (z.edge.indexOf('e') >= 0 || getComputedStyle(p).flexDirection === 'column') {
+      t.style.flex = 'none'; if (t.hasAttribute('data-flex')) t.setAttribute('data-flex', '0 0 auto');
+    }
+    if (z.edge.indexOf('e') >= 0) {
+      var cs = getComputedStyle(p), room = p.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      var w = Math.round(Math.max(24, Math.min(room, z.w + dx)));
+      t.style.width = w + 'px';
+      // neighbours give way as far as they can, then it stops
+      var extra = over(p) - z.over;
+      if (extra > 0) t.style.width = Math.max(24, w - extra) + 'px';
+    }
+    if (z.edge.indexOf('s') >= 0) {
+      t.style.minHeight = '0'; t.style.height = Math.round(Math.max(18, z.h + dy)) + 'px';
+    }
+    var b = t.getBoundingClientRect();
+    z.label.textContent = Math.round(b.width) + ' × ' + Math.round(b.height);
+    z.label.style.left = (b.left + b.width / 2 + window.scrollX) + 'px';
+    z.label.style.top = (b.bottom + 8 + window.scrollY) + 'px';
+    drawHandles();
+  }
+  function endResize(cancelled) {
+    var s = z; z = null;
+    if (!s) return;
+    s.label.remove();
+    if (!s.moved) return;
+    if (cancelled) restore(s.before); else { commit(s.before); drawHandles(); }
+  }
+
+  // ---------- dragging ----------
+  var d = null, settling = null;
+  function lift() {
+    var item = d.el, r = item.getBoundingClientRect(), cs = getComputedStyle(item);
+    select(null);
+    d.before = snapshot();
+    var f = item.cloneNode(true);
+    f.removeAttribute('data-i'); f.removeAttribute('data-flex'); f.removeAttribute('data-box');
+    [].forEach.call(f.querySelectorAll('[data-i]'), function (e) { e.removeAttribute('data-i'); });
+    f.classList.add('d-float');
+    ['font-family', 'font-size', 'font-weight', 'line-height', 'color'].forEach(function (k) {
+      if (!f.style.getPropertyValue(k)) f.style.setProperty(k, cs.getPropertyValue(k));
+    });
+    // a bare word from inside a pill needs something behind it to be readable
+    if (d.part) { f.style.background = '#fff'; f.style.borderRadius = '5px'; }
+    f.style.boxSizing = 'border-box';
+    f.style.width = r.width + 'px'; f.style.height = r.height + 'px';
+    f.style.left = r.left + 'px'; f.style.top = r.top + 'px';
+    document.body.appendChild(f);
+    d.float = f; d.grabX = d.sx - r.left; d.grabY = d.sy - r.top;
+    d.lifted = true;
+    item.style.visibility = 'hidden';
+    document.documentElement.classList.add('d-dragging');
+    preview();
+  }
+  function follow() {
+    d.float.style.left = (d.cx - d.grabX) + 'px';
+    d.float.style.top = (d.cy - d.grabY) + 'px';
+    place(d.cx + window.scrollX, d.cy + window.scrollY);
+  }
+  // near the top or bottom edge the page scrolls by itself, faster the closer you get
+  var ZONE = 60, SPEED = 16;
+  function autoScroll() {
+    if (!d || !d.lifted) return;
+    var up = ZONE - d.cy, down = d.cy - (window.innerHeight - ZONE), step = 0;
+    // only when you have headed towards that edge, so picking something up beside it does nothing
+    if (up > 0 && d.cy < d.sy) step = -Math.ceil(SPEED * Math.min(1, up / ZONE));
+    else if (down > 0 && d.cy > d.sy) step = Math.ceil(SPEED * Math.min(1, down / ZONE));
+    if (step) {
+      var was = window.scrollY;
+      window.scrollBy({ top: step, behavior: 'instant' });
+      if (window.scrollY !== was) follow();
+    }
+    requestAnimationFrame(autoScroll);
+  }
+  function finish(cancelled) {
+    var s = d; d = null;
+    if (!s) return;
+    if (!s.lifted) { if (!cancelled) pick(s.target); return; }
+    clearMarks();
+    document.documentElement.classList.remove('d-dragging');
+    var item = s.el, i = item.getAttribute('data-i');
+    if (cancelled) {
+      restore(s.before); item = el(i); item.style.visibility = 'hidden';
+    } else {
+      glide(function () { tidy(); allDividers(); }, item);
+      commit(s.before);
+    }
+    var r = item.getBoundingClientRect();
+    function done() {
+      if (!settling) return;
+      settling = null; s.float.remove(); item.style.visibility = '';
+      if (!item.getAttribute('style')) item.removeAttribute('style');
+      select(item);
+    }
+    settling = done;
+    if (!ms()) return done();
+    var a = s.float.animate([
+      { left: s.float.style.left, top: s.float.style.top, width: s.float.style.width, height: s.float.style.height },
+      { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' }
+    ], { duration: ms(), easing: 'ease-out', fill: 'forwards' });
+    a.onfinish = done; a.oncancel = done;
+    setTimeout(done, ms() + 200);
+  }
+
+  document.addEventListener('pointerdown', function (e) {
+    if (e.button !== 0 || e.ctrlKey || d || z || e.target.closest('.d-reset')) return;
+    if (e.target.classList.contains('d-handle')) { if (settling) settling(); startResize(e); return; }
+    if (settling) settling();
+    // the nearest thing under the pointer that can be dragged: a word in a pill before the pill itself
+    var item = e.target;
+    while (item && item !== root && !isItem(item)) item = item.parentElement;
+    if (!item || item === root) { pick(e.target); return; }
+    e.preventDefault();
+    d = { el: item, target: e.target, part: isPart(item), sx: e.clientX, sy: e.clientY, cx: e.clientX, cy: e.clientY, id: e.pointerId, lifted: false };
+  });
+  document.addEventListener('pointermove', function (e) {
+    if (z && e.pointerId === z.id) return e.pointerType === 'mouse' && !(e.buttons & 1) ? endResize(false) : resize(e);
+    if (!d || e.pointerId !== d.id) return;
+    // the button was let go somewhere we never heard about
+    if (e.pointerType === 'mouse' && !(e.buttons & 1)) return finish(false);
+    d.cx = e.clientX; d.cy = e.clientY;
+    if (!d.lifted) {
+      if (Math.hypot(d.cx - d.sx, d.cy - d.sy) < START) return;
+      lift();
+      requestAnimationFrame(autoScroll);
+    }
+    follow();
+  });
+  document.addEventListener('pointerup', function (e) { if (z && e.pointerId === z.id) endResize(false); if (d && e.pointerId === d.id) finish(false); });
+  document.addEventListener('pointercancel', function (e) { if (z && e.pointerId === z.id) endResize(true); if (d && e.pointerId === d.id) finish(true); });
+  window.addEventListener('blur', function () { if (z) endResize(true); if (d) finish(true); });
+  window.addEventListener('scroll', function () { if (d && d.lifted) follow(); }, { passive: true });
+  window.addEventListener('resize', function () { if (d && d.lifted) preview(); else drawHandles(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { if (z) endResize(true); else if (d) { if (d.lifted) finish(true); else d = null; } else up(); return; }
+    if (z) return;
+    if ((e.key === 'Delete' || e.key === 'Backspace') && !d) { e.preventDefault(); if (settling) settling(); remove(); return; }
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !d) {
+      e.preventDefault();
+      if (settling) settling();
+      if (e.shiftKey) travel(redo, undo); else travel(undo, redo);
+    }
+  });
+
+  var reset = document.createElement('button');
+  reset.type = 'button'; reset.className = 'd-reset'; reset.textContent = 'Reset';
+  reset.addEventListener('click', function () {
+    if (d) return;
+    if (settling) settling();
+    var before = snapshot(); restore(original); commit(before);
+  });
+  document.body.appendChild(reset);
+})();
+</script>
+</body>
+</html>
