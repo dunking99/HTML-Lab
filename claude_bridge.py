@@ -37,6 +37,8 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
 
+import page_edit
+
 HOST = "127.0.0.1"
 PORT = 8800
 HERE = Path(__file__).resolve().parent
@@ -51,6 +53,8 @@ WORKDIR = os.path.expanduser("~/.claude-bridge-workdir")
 SESSIONS = Path(WORKDIR) / "sessions.json"
 TOKEN_PLACEHOLDER = "__BRIDGE_TOKEN__"
 ALLOWED_ORIGINS = {"null", f"http://127.0.0.1:{PORT}", f"http://localhost:{PORT}"}
+# The HTML Lab Editor extension (HTML Lab Extension/). Web pages and local files cannot send its Origin.
+EXTENSION_ORIGIN = "chrome-extension://ddfjkbkocjdmbcojkjhnciogmadmoebl"
 ALLOWED_HOSTS = {f"127.0.0.1:{PORT}", f"localhost:{PORT}"}
 LOCK = threading.Lock()
 SAVE_LOCK = threading.Lock()
@@ -1565,6 +1569,70 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
         send(session_request(body, lambda use: send({"progress": use})))
 
+    def _page_api(self):
+        """The extension reads, edits and saves a plain HTML file (page_edit.py)."""
+        if self.headers.get("Origin") != EXTENSION_ORIGIN:
+            return self._json(403, {"ok": False, "error": "Origin not allowed."})
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+            if not 0 < length <= page_edit.MAX_PAGE_BYTES:
+                return self._json(413, {"ok": False, "error": "Request too large."})
+            body = json.loads(self.rfile.read(length))
+            file, source = page_edit.target(str(body["path"]), PROJECT)
+            ops = body.get("ops") or []
+            if self.path == "/api/page/open":
+                return self._json(200, page_edit.opened(source))
+            if body.get("version") != page_edit.version(source):
+                raise page_edit.Problem("The file has changed on disk since you opened it. Close the editor and open it again.")
+            if self.path == "/api/page/check":
+                page_edit.edited(source, ops)
+                return self._json(200, {"ok": True})
+            if self.path == "/api/page/save":
+                with SAVE_LOCK:
+                    file, source = page_edit.target(str(file), PROJECT)
+                    if body.get("version") != page_edit.version(source):
+                        raise page_edit.Problem("The file has just changed on disk. Nothing was saved.")
+                    return self._json(200, page_edit.save(file, source, ops, Path(WORKDIR) / "page-backups"))
+            if self.path == "/api/page/ask":
+                return self._page_ask(source, ops, body)
+            return self._json(404, {"ok": False, "error": "Not found."})
+        except page_edit.Problem as e:
+            return self._json(200, {"ok": False, "error": str(e)})
+        except (OSError, ValueError, KeyError, TypeError) as e:
+            return self._json(200, {"ok": False, "error": f"The file could not be edited: {e}"})
+
+    def _page_ask(self, source, ops, body):
+        prompt = str(body.get("prompt") or "").strip()
+        if not prompt or len(prompt) > MAX_PROMPT_CHARS:
+            return self._json(200, {"ok": False, "error": "The prompt is empty or too long."})
+        if not LOCK.acquire(blocking=False):
+            return self._json(200, {"ok": False, "error": "Claude is still answering the previous prompt."})
+        # Headers go at once and blank lines follow, or Chrome stops the extension's worker while Claude thinks.
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        reply = {}
+
+        def work():
+            try:
+                reply.update(page_edit.ask(source, ops, body.get("id"), prompt, run_claude))
+            except Exception as e:
+                reply.update(ok=False, error=str(e))
+            finally:
+                LOCK.release()
+
+        worker = threading.Thread(target=work, daemon=True)
+        worker.start()
+        try:
+            while worker.is_alive():
+                worker.join(10)
+                self.wfile.write(b"\n")
+                self.wfile.flush()
+            self.wfile.write(json.dumps(reply).encode())
+        except OSError:
+            pass   # the page went away
+
     def _page_file(self):
         path = unquote(self.path.split("?", 1)[0])
         return page_file(path)
@@ -1597,6 +1665,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         if self.headers.get("Host") not in ALLOWED_HOSTS:
             return self._json(403, {"ok": False, "error": "Host not allowed."})
+        if self.path.startswith("/api/page/"):
+            return self._page_api()
         tool_paths = ("/api/permit", "/api/stop", "/api/pick", "/api/locate", "/api/skills", "/api/folders")
         if self.path not in ("/api/ask", "/api/lab", "/api/session", "/api/settings", "/api/save", "/api/upgrade") + tool_paths:
             return self._json(404, {"ok": False, "error": "Not found."})

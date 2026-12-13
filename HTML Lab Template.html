@@ -1,4 +1,4 @@
-<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="hl-format" content="blocks"><meta name="hl-version" content="50"><meta name="hl-lines" content="1"><meta name="bridge-token" content="__BRIDGE_TOKEN__"><meta name="hl-file-key" content="GiDcBxODsIQKS4erlYZMsPc2UACvCArRjgmR_Y4mGnY">
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="hl-format" content="blocks"><meta name="hl-version" content="52"><meta name="hl-lines" content="1"><meta name="bridge-token" content="__BRIDGE_TOKEN__"><meta name="hl-file-key" content="GiDcBxODsIQKS4erlYZMsPc2UACvCArRjgmR_Y4mGnY">
 <!-- This lab's designs. Written by the Claude bridge each time they change; "<" is stored as \u003c. -->
 <script type="application/json" id="hl-project"></script>
 <style>
@@ -170,7 +170,7 @@ body { background: var(--page); color: var(--ink); -webkit-font-smoothing: antia
 </style><style>
 .hl-app{--ink:#18222d;--ink2:#4b5967;--line:#d9e0e7;--bar:#fff;--ctx:#f5f7f9;--blue:#2655d4;--blue-t:#e7edfc;--sel:#b4390b;--sel-t:#fcebe3;--canvas:#d6dde4;--red:#b42318;
   display:flex;flex-direction:column;gap:28px;color:var(--ink);font:500 12px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
-.hl-app i,.hl-app b{display:block;font-style:normal}
+.hl-app i:where(:not(.pc *)),.hl-app b:where(:not(.pc *)){display:block;font-style:normal}
 .hl-app span{white-space:nowrap}
 .hl-i{flex:none}
 .hl-window{height:520px;flex:none;display:flex;flex-direction:column;background:var(--bar);border-radius:16px;overflow:hidden;box-shadow:0 18px 40px -18px rgba(24,34,45,.32),0 0 0 1px rgba(24,34,45,.08)}
@@ -1976,6 +1976,11 @@ html[data-fs=f] .live .hl-ctx .hl-btn.hl-parts-btn{height:36px;min-height:36px;b
       n.setAttribute('style', css(s, base(n), cs));
       return n;
     }
+    function oneLine(el, cs) {
+      if (el.firstElementChild || cs.whiteSpace !== 'normal') return false;
+      var range = document.createRange(); range.selectNodeContents(el);
+      return range.getClientRects().length === 1;
+    }
     function copy(el, parent) {
       var cs = getComputedStyle(el);
       if (/^(SCRIPT|STYLE|LINK|NOSCRIPT|TEMPLATE|IFRAME)$/.test(el.tagName) || cs.display === 'none') return null;
@@ -1989,7 +1994,8 @@ html[data-fs=f] .live .hl-ctx .hl-btn.hl-parts-btn{height:36px;min-height:36px;b
       if (key !== null) out.setAttribute('data-hl-n', key.join('.'));
       if (el.id && el.namespaceURI.indexOf('svg') > 0) out.setAttribute('id', el.id);   // gradients and clips are found by id
       var style = css(cs, base(el.tagName === 'CANVAS' ? out : el), parent);
-      if (el.textContent.trim() && el.getBoundingClientRect().height < parseFloat(cs.fontSize) * 1.9) style += 'white-space:nowrap;';   // a substitute font must not wrap a one-line label
+      if (el.textContent.trim() && (el.getBoundingClientRect().height < parseFloat(cs.fontSize) * 1.9 || oneLine(el, cs))) style += 'white-space:nowrap;';   // a substitute font must not wrap a one-line label
+      if (el.tagName === 'A') style += 'text-decoration-line:' + cs.textDecorationLine + ';';   // a link without one must not be underlined again
       if (el.tagName === 'VIDEO' && out.tagName === 'DIV') style += 'display:block;background:linear-gradient(#323232 0,#323232 68%,#000 100%);';   // how a browser draws an empty player
       out.setAttribute('style', style);
       var b = pseudo(el, '::before', cs); if (b) out.appendChild(b);
@@ -2077,6 +2083,7 @@ html[data-fs=f] .live .hl-ctx .hl-btn.hl-parts-btn{height:36px;min-height:36px;b
       var out = copy(el, null), root = out;
       if (whole) { root = document.createElement('div'); root.setAttribute('style', out.getAttribute('style') || ''); while (out.firstChild) root.appendChild(out.firstChild); }
       root.style.margin = '0'; root.style.position = 'relative';
+      if (whole) root.style.transform = 'translate(0px,0px)';
       root.style.top = root.style.left = root.style.right = root.style.bottom = 'auto';
       var z = el.currentCSSZoom || 1;   // sizes inside a zoomed box are written before the zoom
       root.style.zoom = z; root.style.width = w / z + 'px'; root.style.height = h / z + 'px'; root.style.boxSizing = 'border-box';
@@ -2138,10 +2145,10 @@ html[data-fs=f] .live .hl-ctx .hl-btn.hl-parts-btn{height:36px;min-height:36px;b
         setTimeout(function () { grab(name || 'View ' + (n + 1)); send(false); next(n + 1); }, 150);
       })(0);
     }
-    // What the file looks like when first opened: the top of the page, as wide and tall as the frame.
-    function shoot() {
+    // What the page looks like, as wide and tall as its frame. With cut, what lies below the frame is left empty.
+    function picture(cut) {
       var W = innerWidth, H = innerHeight;
-      below = H + 40;
+      below = cut ? H + 40 : 0;
       var r = document.body.getBoundingClientRect();
       document.body.appendChild(blank);
       cardRoot = null;
@@ -2155,8 +2162,40 @@ html[data-fs=f] .live .hl-ctx .hl-btn.hl-parts-btn{height:36px;min-height:36px;b
       shared(page);
       var h = getComputedStyle(document.documentElement), b = getComputedStyle(document.body), clear = /^(transparent|rgba\(.*, 0\))$/;
       var own = !clear.test(h.backgroundColor) || h.backgroundImage !== 'none' ? h : b;
-      page.setAttribute('style', 'position:relative;overflow:hidden;width:' + W + 'px;height:' + H + 'px;background-color:' + (clear.test(own.backgroundColor) ? '#fff' : own.backgroundColor) + ';background-image:' + own.backgroundImage);
-      parent.postMessage({ hlShot: { w: W, h: H, html: page.outerHTML } }, '*');
+      page.setAttribute('style', 'position:relative;transform:translate(0px,0px);overflow:' + (cut ? 'hidden' : 'auto') + ';width:' + W + 'px;height:' + H + 'px;background-color:' + (clear.test(own.backgroundColor) ? '#fff' : own.backgroundColor) + ';background-image:' + own.backgroundImage);
+      return { w: W, h: H, html: page.outerHTML };
+    }
+    function shoot() { parent.postMessage({ hlShot: picture(true) }, '*'); }
+    // A saved page can hold frames of its own, sealed from it. Each one reads itself the same way and is swapped for a
+    // plain box of its contents, so those can be picked and edited like the rest of the page.
+    function unframe(then) {
+      var waiting = [].filter.call(document.querySelectorAll('iframe[srcdoc]'), function (f) { return f.clientWidth > 1 && f.clientHeight > 1; });
+      if (!waiting.length) return then();
+      var timer = setTimeout(done, 8000);
+      function done() { clearTimeout(timer); removeEventListener('message', hear); then(); }
+      function hear(e) {
+        var f = waiting.filter(function (x) { return x.contentWindow === e.source; })[0];
+        if (!f || !e.data || !e.data.hlFlat) return;
+        waiting.splice(waiting.indexOf(f), 1);
+        document.body.appendChild(blank);
+        var cs = getComputedStyle(f), box = document.createElement('div');
+        box.setAttribute('style', css(cs, base(f), null) + 'display:' + (cs.display === 'inline' ? 'inline-block' : cs.display) + ';box-sizing:border-box;overflow:hidden;width:' + f.offsetWidth + 'px;height:' + f.offsetHeight + 'px');
+        blank.remove();
+        box.innerHTML = e.data.hlFlat.html;
+        var faces = document.createElement('style'); faces.textContent = e.data.faces; document.head.appendChild(faces);
+        f.replaceWith(box);
+        if (!waiting.length) done();
+      }
+      addEventListener('message', hear);
+      var reader = '\n<style>*,*::before,*::after{transition:none!important;animation-duration:0s!important;animation-delay:0s!important}</style><scr' + 'ipt>(' + pageReader + ')({flat:true})</scr' + 'ipt>';
+      waiting.forEach(function (f) { f.setAttribute('sandbox', 'allow-scripts'); f.removeAttribute('loading'); f.srcdoc = f.srcdoc + reader; });
+    }
+    function fontFaces() {
+      var out = '';
+      [].forEach.call(document.styleSheets, function (sheet) {
+        try { [].forEach.call(sheet.cssRules, function (r) { if (r.type === 5) out += r.cssText; }); } catch (e) {}
+      });
+      return out;
     }
     // Clicks that led to an inner page are made again, one after another.
     function replay(steps, then) {
@@ -2266,7 +2305,7 @@ html[data-fs=f] .live .hl-ctx .hl-btn.hl-parts-btn{height:36px;min-height:36px;b
         else { picks = picks.filter(shownStill); cut = cut.filter(shownStill); say(); }
         if (hotOn) frameIt(over, hotOn.isConnected ? hotOn : null);
       }
-      function take() {
+      function take(whole) {
         var parts = picks.filter(function (el) { return el.isConnected && el.getClientRects().length; }).map(function (el) {
           var r = el.getBoundingClientRect(), bg = behind(el), path = route(el, document.body);
           if (!r.width || !r.height) return null;
@@ -2285,7 +2324,7 @@ html[data-fs=f] .live .hl-ctx .hl-btn.hl-parts-btn{height:36px;min-height:36px;b
           var text = el.getAttribute('aria-label') || (el.textContent || '').replace(/\s+/g, ' ').trim();
           return { w: Math.ceil(r.width), h: Math.ceil(r.height), html: root.outerHTML, path: path, bg: bg, inCard: inCard, cut: out, steps: steps, text: text.slice(0, 40) };
         }).filter(Boolean);
-        if (parts.length) parent.postMessage({ hlPick: 'parts', parts: parts }, '*');
+        if (parts.length) parent.postMessage({ hlPick: 'parts', parts: parts, whole: !!whole }, '*');
       }
       ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick', 'auxclick', 'contextmenu', 'submit', 'touchstart', 'touchend'].forEach(function (type) {
         addEventListener(type, function (e) {
@@ -2324,7 +2363,8 @@ html[data-fs=f] .live .hl-ctx .hl-btn.hl-parts-btn{height:36px;min-height:36px;b
           var top = document.body, area = function (n) { var r = n.getBoundingClientRect(); return r.width * r.height; };
           var seenKids = function (n) { return [].filter.call(n.children, function (c) {   // the page's own flow: not scripts, hidden things, overlays or empty widgets other tools add
             var cs = getComputedStyle(c);
-            return !/^(SCRIPT|STYLE|LINK|NOSCRIPT|TEMPLATE)$/.test(c.tagName) && cs.display !== 'none' && !/^(fixed|absolute)$/.test(cs.position) && area(c) > 64 && (c.textContent.trim() || c.querySelector('img,svg,video,canvas'));
+            var floating = /^(fixed|absolute)$/.test(cs.position) && (area(c) < innerWidth * innerHeight * .25 || cs.visibility === 'hidden' || cs.opacity === '0');
+            return !/^(SCRIPT|STYLE|LINK|NOSCRIPT|TEMPLATE)$/.test(c.tagName) && cs.display !== 'none' && !floating && area(c) > 64 && (c.textContent.trim() || c.querySelector('img,svg,video,canvas'));
           }); };
           for (;;) {
             var ks = seenKids(top), plain = ks.filter(function (c) { return c.tagName.indexOf('-') < 0; });   // browser extensions add tags like <some-widget>
@@ -2333,7 +2373,7 @@ html[data-fs=f] .live .hl-ctx .hl-btn.hl-parts-btn{height:36px;min-height:36px;b
             top = ks[0];
           }
           if (top === document.body && !seenKids(top).length) return;
-          picks = [top]; cut = []; cur = top; down = []; say(); take();
+          picks = [top]; cut = []; cur = top; down = []; say(); take(true);
         }
       });
       setTimeout(function () {
@@ -2432,12 +2472,14 @@ html[data-fs=f] .live .hl-ctx .hl-btn.hl-parts-btn{height:36px;min-height:36px;b
         if (b) { b.click(); setTimeout(go, 200); } else go();
       }, 300);
     }
-    addEventListener('load', function () {
+    function begin() {
+      if (live && live.flat) return setTimeout(function () { parent.postMessage({ hlFlat: picture(false), faces: fontFaces() }, '*'); }, 300);
       if (live && live.shot) return setTimeout(shoot, 1200);
       if (live) return live.pick ? pick() : run();
       // read soon; a page still building itself (no cards yet) is given longer
       setTimeout(function () { if (find(document.body, []).length) read(); else setTimeout(read, 1200); }, 300);
-    });
+    }
+    addEventListener('load', function () { unframe(begin); });
   }
   // A sealed frame has no storage of its own, which stops many files' scripts; they are given a temporary one.
   function withStore(text) {
@@ -2455,7 +2497,7 @@ html[data-fs=f] .live .hl-ctx .hl-btn.hl-parts-btn{height:36px;min-height:36px;b
       var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href.replace(/&amp;/g, '&'); document.head.appendChild(l);
     });
     var faces = text.match(/@font-face\s*\{[^{}]*\}/g);
-    if (faces) { var st = document.createElement('style'); st.textContent = faces.join('\n'); document.head.appendChild(st); }
+    if (faces) { var st = document.createElement('style'); st.textContent = faces.join('\n').replace(/&quot;/g, '"'); document.head.appendChild(st); }
   }
   // ---------- live designs: the file's own code, running sealed off from the lab; Interact shows it ----------
   var lives = {};   // piece id -> frame
@@ -3358,7 +3400,7 @@ html[data-fs=f] .live .hl-ctx .hl-btn.hl-parts-btn{height:36px;min-height:36px;b
             '<span style="flex:1;font-weight:600">Whole page</span>' +
             '<span style="display:flex;gap:2px;padding:2px;border-radius:10px;background:#eef1f4">' + insideButton('select', 'Select', 'height:26px') + insideButton('browse', 'Browse', 'height:26px') + '</span>' +
             '<span style="display:flex;align-items:center;gap:2px;padding:2px;border-radius:10px;background:#eef1f4" title="Zoom the page out to see it as it looks on a bigger screen">' + insideButton('zoomout', '\u2212', 'height:26px;width:28px;padding:0;font-size:16px') +
-            insideButton('zoomfit', '', 'height:26px;min-width:48px;padding:0 6px;background:transparent') + insideButton('zoomin', '+', 'height:26px;width:28px;padding:0;font-size:16px') + '</span>' + insideButton('page', 'Add page', 'height:30px;background:#2f55c8;color:#fff') + insideButton('all', 'Editable copy', 'height:30px') + insideButton('expand', 'Expand', 'height:30px') + '</div>' +
+            insideButton('zoomfit', '', 'height:26px;min-width:48px;padding:0 6px;background:transparent') + insideButton('zoomin', '+', 'height:26px;width:28px;padding:0;font-size:16px') + '</span>' + insideButton('page', 'Add page', 'height:30px;background:#2f55c8;color:#fff') + insideButton('expand', 'Expand', 'height:30px') + '</div>' +
             '<div data-in-stage style="position:relative;contain:paint;flex:1;min-height:0;overflow:hidden;background:#e9edf1"><span data-in-wait style="position:absolute;left:0;right:0;top:45%;text-align:center;color:#64727f">Opening\u2026</span></div>' +
             '<div data-in-grip title="Drag to make this taller or shorter" style="flex:none;height:12px;cursor:ns-resize;display:flex;align-items:center;justify-content:center;background:#f4f6f8;border-top:1px solid #e5e9ee;touch-action:none"><span style="width:44px;height:4px;border-radius:2px;background:#b7c0c9"></span></div>' +
             insideFoot();
@@ -3511,32 +3553,15 @@ html[data-fs=f] .live .hl-ctx .hl-btn.hl-parts-btn{height:36px;min-height:36px;b
       if (m.hlPick === 'chosen') { me.size = m.size ? m.size.map(Number) : null; me.count = Number(m.count) || 0; me.cut = Number(m.cut) || 0; me.note = String(m.note || ''); insidePaint(me); }
       if (m.hlPick === 'escape' && !me.whole) closeInside();
       if (m.hlPick === 'lost') { var w = me.el.querySelector('[data-in-wait]'); if (w) w.textContent = 'This design could not be found in the file’s code.'; }
-      if (m.hlPick === 'parts' && Array.isArray(m.parts)) addParts(me, m.parts);
+      if (m.hlPick === 'parts' && Array.isArray(m.parts)) addParts(me, m.parts, m.whole);
     }
-    // The file itself, as it is: a frame showing a copy of the page at the size shown here. Its own layout and scrolling work as in a browser.
-    // what a browser extension or script added to the saved file is not part of the page
-    function tidy(text) {
-      var doc = new DOMParser().parseFromString(text, 'text/html');
-      doc.querySelectorAll('script,noscript').forEach(function (n) { n.remove(); });
-      [].slice.call(doc.body.children).forEach(function (n) { if (n.tagName.indexOf('-') > 0 || /m3u8/i.test(n.id)) n.remove(); });
-      var calm = doc.createElement('style');   // blur-behind effects go black for a moment while the lab zooms
-      calm.textContent = '*,*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}';
-      doc.head.appendChild(calm);
-      return '<!doctype html>' + doc.documentElement.outerHTML;
-    }
-    function addPage(me) {
-      var f = me.frame, w = parseInt(f.style.width, 10) || 1440, h = parseInt(f.style.height, 10) || 900;
-      var html = '<div style="width:100%;height:100%;overflow:hidden;background:#fff"><iframe data-hl-page sandbox="" srcdoc="' + esc(tidy(me.src.text)) + '" style="display:block;width:100%;height:100%;border:0;pointer-events:none"></iframe></div>';
-      place([{ name: (me.item && me.item.name || 'Page').replace(/\.html?$/i, ''), w: w, h: h, html: html, raw: true }], null);
-      toast('Page added. Double-click it to scroll inside.');
-    }
-    function addParts(me, list) {
+    function addParts(me, list, whole) {
       var src = me.src, items = [];
       list.forEach(function (got) {
         var w = Number(got && got.w), h = Number(got && got.h);
         if (!isFinite(w) || !isFinite(h) || w <= 0 || h <= 0 || typeof got.html !== 'string') return;
         var words = String(got.text || '').trim();
-        var item = { name: me.item.name + ' \u00b7 ' + (words && words.length <= 24 ? words : 'part'), w: w, h: h, html: got.html };
+        var item = { name: whole ? me.item.name : me.item.name + ' \u00b7 ' + (words && words.length <= 24 ? words : 'part'), w: w, h: h, html: got.html };
         if (!src.still) {
           var edits = {}, pre = got.inCard ? got.inCard.join('.') : null;
           if (pre !== null) Object.keys(src.edits).forEach(function (k) {
@@ -3553,7 +3578,7 @@ html[data-fs=f] .live .hl-ctx .hl-btn.hl-parts-btn{height:36px;min-height:36px;b
       if (!items.length) return;
       closeInside(); closeSheet(); d.close();
       place(items, null);
-      toast(plural(items.length, 'part', 'parts') + ' added' + (src.still ? ' as ' + (items.length > 1 ? 'still copies' : 'a still copy') : ''));
+      toast((whole ? 'Page added' : plural(items.length, 'part', 'parts') + ' added') + (src.still ? ' as ' + (items.length > 1 ? 'still copies' : 'a still copy') : ''));
     }
     function closeInside() {
       if (!inner) return;
@@ -3566,8 +3591,10 @@ html[data-fs=f] .live .hl-ctx .hl-btn.hl-parts-btn{height:36px;min-height:36px;b
       if (what === 'back') closeInside();
       else if (what === 'close') { closeInside(); d.close(); }
       else if (what === 'expand') { if (me.whole) wholeExpand(me); }
-      else if (what === 'all') me.frame.contentWindow.postMessage({ hl: 'all' }, '*');
-      else if (what === 'page') addPage(me);
+      else if (what === 'page') {
+        if (me.frame.style.visibility !== 'visible') toast('The page is still opening.');
+        else me.frame.contentWindow.postMessage({ hl: 'all' }, '*');
+      }
       else if (what === 'zoomout' || what === 'zoomin' || what === 'zoomfit') { if (me.whole) wholeZoom(me, what === 'zoomout' ? -1 : what === 'zoomin' ? 1 : 0); }
       else if (what === 'multi' || what === 'exclude') {
         var how = what === 'multi' ? 'add' : 'ex';
